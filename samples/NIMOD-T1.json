@@ -1,0 +1,47 @@
+{
+  "key": "NIMOD-T1",
+  "name": "Create quote and add product",
+  "objective": "Check that a sales rep can quote a NIMOD product",
+  "precondition": "User is logged in as Sales Rep",
+  "labels": [
+    "NIMOD",
+    "smoke"
+  ],
+  "source": "file",
+  "steps": [
+    {
+      "index": 1,
+      "description": "Open the opportunity from the test data",
+      "testData": "Opportunity: NIMOD Test Opp 001",
+      "expectedResult": "Opportunity record page is shown"
+    },
+    {
+      "index": 2,
+      "description": "Create a new quote from the opportunity",
+      "expectedResult": "Quote is created and opened"
+    },
+    {
+      "index": 3,
+      "description": "Open the Quote Line Editor with Edit Lines",
+      "expectedResult": "Quote Line Editor is displayed"
+    },
+    {
+      "index": 4,
+      "description": "Add the product",
+      "testData": "Product code: NIM-1000",
+      "expectedResult": "Product is added to the quote lines"
+    },
+    {
+      "index": 5,
+      "description": "Set quantity and calculate",
+      "testData": "Quantity: 5",
+      "expectedResult": "Net total is recalculated"
+    },
+    {
+      "index": 6,
+      "description": "Save the quote",
+      "expectedResult": "Quote is saved without errors"
+    }
+  ],
+  "module": "cpq-nimod"
+}

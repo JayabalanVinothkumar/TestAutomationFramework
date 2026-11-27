@@ -1,0 +1,65 @@
+name: Run Zephyr test cases
+
+on:
+  workflow_dispatch:
+    inputs:
+      testcases:
+        description: 'Comma-separated Zephyr keys (empty = all in the project/folder)'
+        required: false
+      run_mode:
+        description: 'auto | ai | replay'
+        default: auto
+      publish:
+        description: 'Write results back to Zephyr'
+        type: boolean
+        default: false
+  # schedule:
+  #   - cron: '0 5 * * 1-5'   # weekdays 05:00 UTC
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      CI: 'true'
+      HEADED: 'false'
+      BROWSER_CHANNEL: ''
+      RUN_MODE: ${{ inputs.run_mode || 'auto' }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      AI_MODEL: ${{ vars.AI_MODEL || 'claude-opus-5-5' }}
+      SF_BASE_URL: ${{ vars.SF_BASE_URL }}
+      SF_LOGIN_URL: ${{ vars.SF_LOGIN_URL }}
+      SF_USERNAME: ${{ secrets.SF_USERNAME }}
+      SF_PASSWORD: ${{ secrets.SF_PASSWORD }}
+      ZEPHYR_API_TOKEN: ${{ secrets.ZEPHYR_API_TOKEN }}
+      ZEPHYR_PROJECT_KEY: ${{ vars.ZEPHYR_PROJECT_KEY }}
+      ZEPHYR_FOLDER_ID: ${{ vars.ZEPHYR_FOLDER_ID }}
+      ZEPHYR_LABEL: ${{ vars.ZEPHYR_LABEL }}
+      ZEPHYR_PUBLISH_RESULTS: ${{ inputs.publish && 'true' || 'false' }}
+      ZEPHYR_TEST_CYCLE_KEY: ${{ vars.ZEPHYR_TEST_CYCLE_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Pull test cases from Zephyr
+        run: npm run sync -- $(echo "${{ inputs.testcases }}" | tr ',' ' ')
+      - name: Run
+        run: npx playwright test
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            results/
+          retention-days: 30
+      - name: Upload new recordings
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: recordings
+          path: recordings/

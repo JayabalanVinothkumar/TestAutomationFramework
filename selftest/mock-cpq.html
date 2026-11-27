@@ -1,0 +1,20 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Mock CPQ Quote</title>
+<style>body{font-family:sans-serif;margin:20px} iframe{width:700px;height:260px;border:1px solid #ccc}</style></head>
+<body>
+<h1>Quote Q-00042</h1>
+<label>Account <input id="acc" /></label>
+<button id="editLines" onclick="document.getElementById('qle').style.display='block'">Edit Lines</button>
+<button onclick="window.open('mock-camos.html','camos','width=800,height=600')">Configure</button>
+<div id="toast" role="status"></div>
+<iframe id="qle" style="display:none" title="Quote Line Editor" srcdoc='
+  <h2>Quote Line Editor</h2>
+  <label>Product code <input id="code"></label>
+  <label>Quantity <input id="qty" value="1"></label>
+  <button onclick="calc()">Calculate</button>
+  <button onclick="parent.saved()">Save</button>
+  <p>Net Total: <span id="total" role="status" aria-label="Net Total">0.00</span></p>
+  <script>function calc(){var p=document.getElementById("code").value==="NIM-1000"?250:0;document.getElementById("total").textContent=(p*Number(document.getElementById("qty").value)).toFixed(2)}</script>
+'></iframe>
+<script>function saved(){document.getElementById('toast').textContent='Quote "Q-00042" was saved.'}</script>
+</body></html>

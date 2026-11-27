@@ -1,0 +1,7 @@
+Key,Name,Objective,Precondition,Labels,Test Script (Step-by-Step) - Step,Test Script (Step-by-Step) - Test Data,Test Script (Step-by-Step) - Expected Result
+NIMOD-T1,Create quote and add product,Check that a sales rep can quote a NIMOD product,User is logged in as Sales Rep,"NIMOD,smoke",Open the opportunity from the test data,Opportunity: NIMOD Test Opp 001,Opportunity record page is shown
+,,,,,Create a new quote from the opportunity,,Quote is created and opened
+,,,,,Open the Quote Line Editor with Edit Lines,,Quote Line Editor is displayed
+,,,,,Add the product,Product code: NIM-1000,Product is added to the quote lines
+,,,,,Set quantity and calculate,Quantity: 5,Net total is recalculated
+,,,,,Save the quote,,Quote is saved without errors
