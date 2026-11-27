@@ -19,6 +19,8 @@ English in Zephyr. The framework reads them and executes every step like a teste
 
 ## Why this design
 
+Full reasoning, alternatives and trade-offs: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
 | Need | How it is solved |
 |---|---|
 | Input is Zephyr steps in plain English | Claude (Anthropic's most capable models) interprets each step; no script writing |
