@@ -2,7 +2,14 @@
   "mcpServers": {
     "playwright": {
       "command": "npx",
-      "args": ["-y", "@playwright/mcp@0.0.86", "--browser", "chrome", "--user-data-dir", ".auth/mcp-profile"]
+      "args": [
+        "-y",
+        "@playwright/mcp@0.0.86",
+        "--browser", "chrome",
+        "--user-data-dir", ".auth/mcp-profile",
+        "--viewport-size", "1600x900",
+        "--timeout-action", "15000"
+      ]
     }
   }
 }

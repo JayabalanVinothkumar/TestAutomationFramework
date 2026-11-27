@@ -74,7 +74,7 @@ The framework needs Claude to execute steps it has not recorded yet. Choose one 
 | `bedrock` | Company AWS account with Claude enabled in Amazon Bedrock | Often already approved in large companies |
 | `vertex` | Company Google Cloud project with Claude enabled | |
 | `foundry` | Company Azure AI Foundry with Claude deployed | |
-| No key at all | Claude Code on your laptop with your Claude subscription | Run `claude` in this folder and type `/run-test TC_01`. Uses the Playwright MCP browser. Good for trying things out; the scripted runner above is better for regular regression runs |
+| No key at all | Claude Code on your laptop with your Claude subscription | See "Running with Claude Code" below. Good to start; the scripted runner is better for large regression runs |
 
 **Model:** `AI_MODEL=claude-opus-5-5` (Anthropic's current default, best quality). `AI_EFFORT=medium`
 is a good balance; use `high` for complex validation steps.
@@ -85,6 +85,27 @@ first run of a 95-step end-to-end case is in the order of **USD 30 to 90**. Re-r
 recordings and cost close to nothing unless a step or screen changed. For about half the cost you can
 set `AI_MODEL=claude-sonnet-5-5`. The report shows token usage per test case, so we can measure real
 numbers after the first runs.
+
+## Running with Claude Code (no API key)
+
+Uses your Claude subscription. Claude drives a Chrome window on your laptop that you can watch.
+
+**One time**
+1. Install Node.js 22 LTS (<https://nodejs.org>), Git, Google Chrome and Claude Code
+   (<https://claude.com/claude-code>). In a terminal: `claude --version` should print a version.
+2. `git clone https://github.com/JayabalanVinothkumar/TestAutomationFramework.git`, then `cd TestAutomationFramework`.
+3. Copy your Zephyr Excel export into the folder, e.g. as `exports/nimod.xlsx`.
+
+**Each session**
+1. In the folder, start `claude`. The first time, accept the project's **playwright** browser server when asked.
+   Type `/model` and pick the most capable model (Opus) for best results.
+2. `/import-tests exports/nimod.xlsx` lists the imported test cases (TC_01, TC_02, ...).
+3. `/run-test TC_01` opens Chrome on the Q sandbox. The first time, log in with SSO + MFA in that window and reply
+   `done`. The login is remembered in `.auth/mcp-profile`.
+4. Watch it work. The report is written step by step to `results/TC_01.md`, screenshots to `results/evidence/`.
+5. Long cases (TC_01 has 95 steps) can be run in parts: `/run-test TC_01 to 30`, then `/run-test TC_01 from 31`.
+
+If your company uses Edge instead of Chrome, change `"chrome"` to `"msedge"` in `.mcp.json`.
 
 ## Results back to Zephyr
 

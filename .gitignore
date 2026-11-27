@@ -6,3 +6,4 @@ playwright-report/
 results/
 exports/
 *.log
+.playwright-mcp/

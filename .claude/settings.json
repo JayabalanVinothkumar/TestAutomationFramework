@@ -1,0 +1,20 @@
+{
+  "enabledMcpjsonServers": ["playwright"],
+  "permissions": {
+    "allow": [
+      "mcp__playwright",
+      "Read(testcases/**)",
+      "Read(src/modules/**)",
+      "Read(results/**)",
+      "Read(.playwright-mcp/**)",
+      "Write(results/**)",
+      "Edit(results/**)",
+      "Bash(npm run sync:*)",
+      "Bash(npm install)"
+    ],
+    "deny": [
+      "Read(.env)",
+      "Read(.auth/**)"
+    ]
+  }
+}
