@@ -1,7 +1,8 @@
-import type Anthropic from '@anthropic-ai/sdk';
 import { z } from 'zod';
 
-type Tool = Anthropic.Beta.Messages.BetaTool;
+import type { ToolDef } from './llm/types';
+
+type Tool = ToolDef;
 
 const ref = { type: 'string', description: 'Element reference from the latest snapshot, e.g. "e12" or "f1e7".' };
 const element = { type: 'string', description: 'Human-readable description of the element, e.g. "Save button".' };

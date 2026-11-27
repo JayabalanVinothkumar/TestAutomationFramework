@@ -26,7 +26,10 @@ export async function runTestCase(page: Page, tc: TestCase, testInfo: TestInfo):
   try {
     if (mod.beforeTest) await mod.beforeTest(page, tc);
 
-    for (const step of tc.steps) {
+    const [from, to] = stepRange(config.STEPS, tc.steps.length);
+    if (from > 1 || to < tc.steps.length) testInfo.annotations.push({ type: 'steps', description: `${from}-${to}` });
+
+    for (const step of tc.steps.filter((s) => s.index >= from && s.index <= to)) {
       const outcome = await test.step(`Step ${step.index}: ${step.description}`, async () => {
         const t0 = Date.now();
         const log: string[] = [];
@@ -92,4 +95,13 @@ export async function runTestCase(page: Page, tc: TestCase, testInfo: TestInfo):
       );
     }
   }
+}
+
+/** "1-10" -> [1, 10]; "11-" -> [11, last]; "5" -> [5, 5]; empty -> all steps. */
+function stepRange(spec: string | undefined, last: number): [number, number] {
+  const m = /^\s*(\d*)\s*(-?)\s*(\d*)\s*$/.exec(spec ?? '');
+  if (!spec || !m) return [1, last];
+  const from = m[1] ? Number(m[1]) : 1;
+  const to = m[3] ? Number(m[3]) : m[2] ? last : from;
+  return [from, Math.min(to, last)];
 }

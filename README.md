@@ -30,7 +30,10 @@ Full reasoning, alternatives and trade-offs: [docs/ARCHITECTURE.md](docs/ARCHITE
 | Expandable to other areas | Each business area is a **module** (a folder with a `knowledge.md` the AI reads). Add a folder, register it, done |
 | Runs on your laptop now, scales later | Same code runs locally (headed, in your Chrome) and in GitHub Actions on a schedule |
 
-## Set up on your laptop (one time, about 10 minutes)
+## Set up on your laptop
+
+Beginner step-by-step guide (Windows and Mac, incl. troubleshooting): **[docs/INSTALL.md](docs/INSTALL.md)**. Short version:
+
 
 1. Install **Node.js 22 LTS** from <https://nodejs.org> and **Git**.
 2. Open a terminal and run:
@@ -40,7 +43,7 @@ Full reasoning, alternatives and trade-offs: [docs/ARCHITECTURE.md](docs/ARCHITE
    npm run setup
    cp .env.example .env        # Windows: copy .env.example .env
    ```
-3. Open `.env` in a text editor and fill in at least the **AI access** (see below) and, when you
+3. Open `.env` in a text editor and fill in at least the **AI provider** (see below) and, when you
    have it, `ZEPHYR_API_TOKEN` + `ZEPHYR_PROJECT_KEY`. The Salesforce Q sandbox is already filled in.
 4. Log in to Salesforce once:
    ```bash
@@ -59,6 +62,7 @@ Full reasoning, alternatives and trade-offs: [docs/ARCHITECTURE.md](docs/ARCHITE
 | Use an Excel/CSV export instead of the API | `npm run sync -- --file exports/my-export.xlsx --module cpq-nimod` |
 | Run everything | `npm test` |
 | Run one case | `npx playwright test -g "TC_01"` |
+| Run part of a long case | `STEPS=1-10` in `.env` (or `$env:STEPS="1-10"` in PowerShell), then run |
 | Force the AI to redo every step (after a big UI change) | set `RUN_MODE=ai` in `.env`, then `npm test` |
 | Open the report (screenshots, step logs, video on failure) | `npm run report` |
 | Check the framework itself works (no Salesforce needed) | `npm run selftest` |
@@ -66,27 +70,28 @@ Full reasoning, alternatives and trade-offs: [docs/ARCHITECTURE.md](docs/ARCHITE
 The Excel reader understands your current format (`Sl No`, `Name`, `Step No`, `Test Script (Step-by-Step) - Step / Test Data / Expected Result`):
 rows with the same Step No are merged into one step, so notes and lists stay with their step.
 
-## AI access: options
+## AI access: any provider
 
-The framework needs Claude to execute steps it has not recorded yet. Choose one in `.env` with `AI_PROVIDER`:
+The framework is not tied to one AI vendor. Pick one in `.env` with `AI_PROVIDER` (full guide with
+free options in [docs/INSTALL.md](docs/INSTALL.md#step-7-choose-your-ai)):
 
-| Option | What you need | Notes |
-|---|---|---|
-| `anthropic` (simplest) | An API key from <https://console.anthropic.com> | Pay per use. Ask IT/procurement if a company account exists |
-| `bedrock` | Company AWS account with Claude enabled in Amazon Bedrock | Often already approved in large companies |
-| `vertex` | Company Google Cloud project with Claude enabled | |
-| `foundry` | Company Azure AI Foundry with Claude deployed | |
-| No key at all | Claude Code on your laptop with your Claude subscription | See "Running with Claude Code" below. Good to start; the scripted runner is better for large regression runs |
+| `AI_PROVIDER` | What it is |
+|---|---|
+| `anthropic`, `bedrock`, `vertex`, `foundry` | Claude, directly or through AWS / Google Cloud / Azure (best quality, default `claude-opus-5-5`) |
+| `gemini` | Google Gemini, free tier available (default `gemini-3.8-flash`) |
+| `ollama`, `lmstudio` | Free local models on your laptop; data stays local (default `qwen3.5:9b`) |
+| `openai`, `azure-openai`, `mistral`, `groq`, `openrouter` | Other cloud providers |
+| `openai-compatible` | Anything else that speaks the OpenAI chat format, incl. a company AI gateway (`AI_BASE_URL`) |
+| Claude Code (no setting) | Your Claude subscription, interactive, see below |
 
-**Model:** `AI_MODEL=claude-opus-5-5` (Anthropic's current default, best quality). `AI_EFFORT=medium`
-is a good balance; use `high` for complex validation steps.
+A module can override the provider (`ai: { provider, model }` in its `index.ts`), so different business
+areas can use different AIs. Quality differs a lot between models on long CPQ flows: start with a few steps
+(`STEPS=1-10`) and compare.
 
-**Cost, roughly (estimate, not yet measured on your org):** an AI step needs a few model calls, each
-with a snapshot of the Salesforce page. With Opus that is about **USD 0.30 to 1 per step**, so the
-first run of a 95-step end-to-end case is in the order of **USD 30 to 90**. Re-runs replay the
-recordings and cost close to nothing unless a step or screen changed. For about half the cost you can
-set `AI_MODEL=claude-sonnet-5-5`. The report shows token usage per test case, so we can measure real
-numbers after the first runs.
+**Cost with Claude Opus (estimate, not yet measured on your org):** an AI step needs a few model calls, each
+with a snapshot of the Salesforce page: about **USD 0.30 to 1 per step**, so the first run of a 95-step case is
+in the order of **USD 30 to 90**. Re-runs replay recordings and cost close to nothing. The report shows token
+usage per test case.
 
 ## Running with Claude Code (no API key)
 

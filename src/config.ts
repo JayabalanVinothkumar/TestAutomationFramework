@@ -9,8 +9,12 @@ const bool = z
 
 const schema = z.object({
   ANTHROPIC_API_KEY: z.string().optional(),
-  AI_PROVIDER: z.enum(['anthropic', 'bedrock', 'vertex', 'foundry']).default('anthropic'),
-  AI_MODEL: z.string().default('claude-opus-5-5'),
+  AI_PROVIDER: z.string().default('anthropic'),
+  // Empty = the provider's default model (see src/agent/llm/index.ts)
+  AI_MODEL: z.string().optional(),
+  AI_BASE_URL: z.string().optional(),
+  AI_API_KEY: z.string().optional(),
+  AI_API_KEY_HEADER: z.string().optional(),
   AI_EFFORT: z.enum(['low', 'medium', 'high', 'xhigh', 'max']).default('medium'),
   AI_MAX_TURNS_PER_STEP: z.coerce.number().default(25),
   RUN_MODE: z.enum(['auto', 'ai', 'replay']).default('auto'),
@@ -29,6 +33,8 @@ const schema = z.object({
   ZEPHYR_PUBLISH_RESULTS: bool,
   ZEPHYR_TEST_CYCLE_KEY: z.string().optional(),
   TESTCASE_FILTER: z.string().optional(),
+  // Run only part of a test case, e.g. "1-10" or "11-" (useful for long end-to-end cases)
+  STEPS: z.string().optional(),
 });
 
 const parsed = schema.parse(

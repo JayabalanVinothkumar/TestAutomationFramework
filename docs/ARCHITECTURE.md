@@ -131,12 +131,23 @@ SSO with MFA cannot and should not be automated. So:
 **Why:** no passwords or MFA secrets in code, files or AI prompts; complies with company SSO policy.
 `.env` and `.auth/` are git-ignored and Claude Code is configured not to read them.
 
-### 3.7 AI provider is pluggable
-The same code works with Claude from Anthropic directly, **Amazon Bedrock**, **Google Vertex AI** or
-**Microsoft Azure AI Foundry** (one setting: `AI_PROVIDER`). Plus Mode A, which needs no key at all.
+### 3.7 AI provider is pluggable (any vendor)
+The step agent talks to a small provider-neutral interface. Two adapters sit behind it:
+- **Claude** (native SDK, directly or via Amazon Bedrock, Google Vertex AI, Microsoft Foundry), which
+  adds prompt caching, context editing and automatic fallback;
+- **OpenAI-compatible** (plain HTTPS, no vendor SDK), which covers Google Gemini, Ollama and LM Studio
+  (local, free), OpenAI, Azure OpenAI, Mistral, Groq, OpenRouter and any company AI gateway.
 
-**Why:** large companies usually already have a cloud contract with data-processing terms approved.
-Using that contract is often faster to get approved than a new vendor key, and avoids lock-in.
+The provider is one setting (`AI_PROVIDER`, plus `AI_MODEL`, `AI_BASE_URL`, `AI_API_KEY`) and can be
+overridden per module. Plus Mode A (Claude Code), which needs no key at all.
+
+**Why:** your IT may approve some vendors and not others, free options are useful to start, and large
+companies often already have a cloud contract with approved data-processing terms. This avoids lock-in.
+**Trade-off:** quality differs a lot between models on long CPQ flows; the default stays Claude Opus,
+and the record/replay design means a weaker model only matters on first runs and after UI changes.
+**Alternative considered:** a multi-provider library (e.g. Vercel AI SDK or LangChain). Not chosen
+because the OpenAI chat format already covers almost every provider, and one small adapter with no extra
+dependency is easier to maintain.
 
 ### 3.8 Hosting in your GitHub
 **Why:** version history of test knowledge, recordings and code; reuse across colleagues by cloning;
@@ -174,7 +185,8 @@ each case creates or uses its own data.
 | Folder / file | Responsibility |
 |---|---|
 | `src/sources/` | Read test cases: Zephyr Scale API, Excel/CSV export, JSON store |
-| `src/agent/` | The AI step executor, its browser tools, page snapshots, recordings and replay, AI provider selection |
+| `src/agent/` | The AI step executor, its browser tools, page snapshots, recordings and replay |
+| `src/agent/llm/` | Provider-neutral AI interface: Claude adapter and OpenAI-compatible adapter (Gemini, Ollama, OpenAI, Azure, ...) |
 | `src/salesforce/` | Login and "wait until Lightning has finished loading" |
 | `src/modules/` | Business knowledge packs (`cpq-nimod` first) |
 | `src/runner.ts` | Runs one test case step by step, attaches screenshots and logs |
