@@ -78,7 +78,7 @@ free options in [docs/INSTALL.md](docs/INSTALL.md#step-7-choose-your-ai)):
 | `AI_PROVIDER` | What it is |
 |---|---|
 | `anthropic`, `bedrock`, `vertex`, `foundry` | Claude, directly or through AWS / Google Cloud / Azure (best quality, default `claude-opus-5-5`) |
-| `gemini` | Google Gemini, free tier available (default `gemini-3.8-flash`) |
+| `gemini` | Google Gemini via its native API, free tier available (default `gemini-3.8-flash`); `gemini-openai` uses Google's OpenAI-style endpoint instead |
 | `ollama`, `lmstudio` | Free local models on your laptop; data stays local (default `qwen3.5:9b`) |
 | `openai`, `azure-openai`, `mistral`, `groq`, `openrouter` | Other cloud providers |
 | `openai-compatible` | Anything else that speaks the OpenAI chat format, incl. a company AI gateway (`AI_BASE_URL`) |

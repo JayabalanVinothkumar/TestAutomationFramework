@@ -98,8 +98,11 @@ areas can even use different providers (see "Per module" below).
    AI_PROVIDER=gemini
    AI_API_KEY=<paste your key>
    ```
-   Default model: `gemini-3.8-flash`. If Google renames models, put the current name in `AI_MODEL`
-   (see the model list in Google AI Studio). If you see "429 / quota", the free daily limit is used up:
+   Default model: `gemini-3.8-flash`. If Google renames models, put the current name in `AI_MODEL`.
+   To see the models your key can use:
+   ```powershell
+   $k = "<your key>"; (Invoke-RestMethod -Uri "https://generativelanguage.googleapis.com/v1beta/models" -Headers @{"x-goog-api-key"=$k}).models.name
+   ``` If you see "429 / quota", the free daily limit is used up:
    wait, or run fewer steps (`STEPS=1-10`).
 
 ### C. Ollama (free, local)

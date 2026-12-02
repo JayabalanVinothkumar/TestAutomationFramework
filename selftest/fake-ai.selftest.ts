@@ -81,6 +81,61 @@ test('the step agent completes a CPQ step through an OpenAI-compatible provider'
   }
 });
 
+test('the step agent completes a CPQ step through the native Gemini API', async ({ page }) => {
+  const requests: any[] = [];
+  let turn = 0;
+  const server = http.createServer((req, res) => {
+    let body = '';
+    req.on('data', (c) => (body += c));
+    req.on('end', () => {
+      const json = JSON.parse(body);
+      requests.push({ url: req.url, key: req.headers['x-goog-api-key'], json });
+      const text = json.contents
+        .flatMap((c: any) => c.parts)
+        .map((p: any) => p.text ?? p.functionResponse?.response?.result ?? '')
+        .join('\n');
+      const ref = (role: string, name: string) => {
+        const all = [...text.matchAll(new RegExp(`- ${role} "${name}"[^\\n]*\\[ref=(\\w+)\\]`, 'g'))];
+        return all[all.length - 1]?.[1];
+      };
+      const fc = (name: string, args: unknown) => ({ functionCall: { name, args }, thoughtSignature: `sig-${turn}` });
+      const script = [
+        () => [fc('browser_click', { ref: ref('button', 'Edit Lines'), element: 'Edit Lines' })],
+        () => [
+          fc('browser_fill', { ref: ref('textbox', 'Product code'), element: 'Product code', value: 'NIM-1000' }),
+          fc('browser_fill', { ref: ref('textbox', 'Quantity'), element: 'Quantity', value: '3' }),
+        ],
+        () => [fc('browser_click', { ref: ref('button', 'Calculate'), element: 'Calculate' })],
+        () => [fc('verify_text', { ref: ref('status', 'Net Total'), element: 'Net Total', expected: '750.00', match: 'equals' })],
+        () => [fc('complete_step', { status: 'passed', actual_result: 'Net total is 750.00' })],
+      ];
+      const parts = script[Math.min(turn++, script.length - 1)]();
+      res.setHeader('Content-Type', 'application/json');
+      res.end(JSON.stringify({ candidates: [{ content: { role: 'model', parts }, finishReason: 'STOP' }], usageMetadata: { promptTokenCount: 800, candidatesTokenCount: 40 } }));
+    });
+  });
+  await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
+  const port = (server.address() as AddressInfo).port;
+  try {
+    await page.goto(mockUrl);
+    const model = createChatModel({ provider: 'gemini', model: 'gemini-3.8-flash', baseUrl: `http://127.0.0.1:${port}/v1beta`, apiKey: 'g-key' });
+    const agent = new StepAgent(modules[0], model);
+    const tc: TestCase = { key: 'FAKE-2', name: 'Fake', source: 'manual', steps: [{ index: 1, description: 'Add NIM-1000 x3 and calculate', expectedResult: 'Net total 750.00' }] };
+    const result = await agent.run(tc, tc.steps[0], [], new Executor(page, new RunVariables()));
+
+    expect(result.status, result.log.join('\n')).toBe('passed');
+    expect(requests[0].url).toBe('/v1beta/models/gemini-3.8-flash:generateContent');
+    expect(requests[0].key).toBe('g-key');
+    expect(JSON.stringify(requests[0].json.tools)).not.toContain('additionalProperties');
+    // The model's own parts (with thought signatures) are sent back unchanged, then the function responses.
+    const second = requests[1].json.contents;
+    expect(second[1]).toEqual({ role: 'model', parts: [{ functionCall: expect.any(Object), thoughtSignature: 'sig-1' }] });
+    expect(second[2].parts[0].functionResponse.name).toBe('browser_click');
+  } finally {
+    server.close();
+  }
+});
+
 test('provider presets resolve without code changes', async () => {
   const gemini = createChatModel({ provider: 'gemini', apiKey: 'x' });
   expect(gemini.label).toBe('gemini/gemini-3.8-flash');
