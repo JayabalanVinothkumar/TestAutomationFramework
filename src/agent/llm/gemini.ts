@@ -1,6 +1,10 @@
 import type { AiSettings, ChatMessage, ChatModel, ToolCall, ToolDef, TurnResult } from './types';
 
 const DEFAULT_BASE = 'https://generativelanguage.googleapis.com/v1beta';
+// Used when the chosen model is overloaded (HTTP 503). Override with AI_FALLBACK_MODELS in .env.
+const DEFAULT_FALLBACKS = 'gemini-3.6-flash,gemini-flash-latest,gemini-3.5-flash';
+
+class Overloaded extends Error {}
 
 /**
  * Google Gemini through its native API (generateContent). Used instead of Google's OpenAI-style
@@ -8,13 +12,20 @@ const DEFAULT_BASE = 'https://generativelanguage.googleapis.com/v1beta';
  * "thought signatures" correctly between tool calls.
  */
 export class GeminiModel implements ChatModel {
-  readonly label: string;
   private base: string;
+  /** The configured model first, then fallbacks used when Google reports a model as overloaded. */
+  private models: string[];
+  private current = 0;
 
   constructor(private readonly s: AiSettings) {
     if (!s.apiKey) throw new Error('AI_PROVIDER=gemini needs AI_API_KEY (or GEMINI_API_KEY) in .env.');
     this.base = (s.baseUrl && !s.baseUrl.includes('/openai') ? s.baseUrl : DEFAULT_BASE).replace(/\/+$/, '');
-    this.label = `gemini/${s.model}`;
+    const fallbacks = (process.env.AI_FALLBACK_MODELS ?? DEFAULT_FALLBACKS).split(',').map((m) => m.trim()).filter(Boolean);
+    this.models = [s.model, ...fallbacks.filter((m) => m !== s.model)];
+  }
+
+  get label(): string {
+    return `gemini/${this.models[this.current]}`;
   }
 
   async turn(system: string, messages: ChatMessage[], tools: ToolDef[]): Promise<TurnResult> {
@@ -24,7 +35,19 @@ export class GeminiModel implements ChatModel {
       tools: [{ functionDeclarations: tools.map((t) => ({ name: t.name, description: t.description, parameters: clean(t.input_schema) })) }],
       toolConfig: { functionCallingConfig: { mode: 'AUTO' } },
     };
-    const json = await this.post(`${this.base}/models/${encodeURIComponent(this.s.model)}:generateContent`, body);
+    // A step that already has Gemini turns must stay on the same model (its thought signatures belong to it).
+    const midStep = messages.some((m) => m.role === 'assistant');
+    let json: any;
+    for (;;) {
+      try {
+        json = await this.post(`${this.base}/models/${encodeURIComponent(this.models[this.current])}:generateContent`, body);
+        break;
+      } catch (e) {
+        if (!(e instanceof Overloaded) || this.current >= this.models.length - 1) throw e;
+        this.current++; // switch for this and all later steps
+        if (midStep) throw new Error(`${e.message} Switched to ${this.label} for the next steps.`);
+      }
+    }
     const cand = json.candidates?.[0];
     if (!cand) {
       const reason = json.promptFeedback?.blockReason;
@@ -70,6 +93,10 @@ export class GeminiModel implements ChatModel {
       throw new Error(`${this.label}: cannot reach Google (${(e as Error).message}). Proxy or network issue?`);
     }
     if (res.ok) return res.json();
+    // Overloaded model: a few quick retries, then let turn() switch to a fallback model.
+    if (res.status === 503 && attempt >= 2) {
+      throw new Overloaded(`${this.label}: HTTP 503, model overloaded at Google.`);
+    }
     if ((res.status === 429 || res.status >= 500) && attempt < 6) {
       const after = Number(res.headers.get('retry-after'));
       await this.wait(attempt, Number.isFinite(after) && after > 0 ? after * 1000 : 0);

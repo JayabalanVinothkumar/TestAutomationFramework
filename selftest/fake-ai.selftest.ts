@@ -136,6 +136,36 @@ test('the step agent completes a CPQ step through the native Gemini API', async 
   }
 });
 
+test('an overloaded Gemini model (HTTP 503) switches to a fallback model', async () => {
+  const urls: string[] = [];
+  const server = http.createServer((req, res) => {
+    req.resume();
+    req.on('end', () => {
+      urls.push(req.url!);
+      res.setHeader('Content-Type', 'application/json');
+      if (req.url!.includes('busy-model')) {
+        res.statusCode = 503;
+        res.end(JSON.stringify({ error: { code: 503, message: 'high demand' } }));
+      } else {
+        res.end(JSON.stringify({ candidates: [{ content: { parts: [{ text: 'OK' }] }, finishReason: 'STOP' }] }));
+      }
+    });
+  });
+  await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
+  const port = (server.address() as AddressInfo).port;
+  process.env.AI_FALLBACK_MODELS = 'spare-model';
+  try {
+    const model = createChatModel({ provider: 'gemini', model: 'busy-model', baseUrl: `http://127.0.0.1:${port}/v1beta`, apiKey: 'k' });
+    const r = await model.turn('sys', [{ role: 'user', text: 'hi' }], []);
+    expect(r.text).toBe('OK');
+    expect(model.label).toBe('gemini/spare-model');
+    expect(urls.filter((u) => u.includes('busy-model')).length).toBe(3);
+  } finally {
+    delete process.env.AI_FALLBACK_MODELS;
+    server.close();
+  }
+});
+
 test('provider presets resolve without code changes', async () => {
   const gemini = createChatModel({ provider: 'gemini', apiKey: 'x' });
   expect(gemini.label).toBe('gemini/gemini-3.8-flash');

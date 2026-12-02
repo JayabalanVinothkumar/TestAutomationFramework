@@ -56,8 +56,16 @@ export async function runTestCase(page: Page, tc: TestCase, testInfo: TestInfo):
         }
 
         // 2) Let the AI execute the step.
-        agent ??= new StepAgent(mod);
-        const ai = await agent.run(tc, step, outcomes, exec, note);
+        let ai;
+        try {
+          agent ??= new StepAgent(mod);
+          ai = await agent.run(tc, step, outcomes, exec, note);
+        } catch (e) {
+          // AI unavailable (overloaded, quota, wrong key): report it clearly instead of crashing the run.
+          const msg = (e as Error).message.split('\n')[0].slice(0, 300);
+          log.push(`AI error: ${(e as Error).message}`);
+          return done('blocked', `AI service problem, the step was not executed: ${msg}`, 'ai');
+        }
         log.push(...ai.log);
         tokens.input += ai.usage.input;
         tokens.output += ai.usage.output;
