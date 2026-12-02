@@ -10,7 +10,8 @@
     "test:ai": "cross-env RUN_MODE=ai playwright test",
     "report": "playwright show-report",
     "typecheck": "tsc -p .",
-    "selftest": "playwright test -c selftest/playwright.config.ts"
+    "selftest": "playwright test -c selftest/playwright.config.ts",
+    "ai-check": "tsx scripts/ai-check.ts"
   },
   "author": "",
   "license": "UNLICENSED",
